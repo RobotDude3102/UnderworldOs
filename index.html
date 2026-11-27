@@ -5,16 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>UnderworldOS</title>
     <link rel="stylesheet" href="UI.css" />
+    <script src="script.js" defer></script>
   </head>
   <body>
-    <main class="menu" aria-label="Main menu">
-      <button class="menu-option menu-option--gba" type="button" aria-label="GBA"></button>
-      <button class="menu-option menu-option--library" type="button" aria-label="Library"></button>
-      <button class="menu-option menu-option--settings" type="button" aria-label="Settings"></button>
-      <button class="menu-option menu-option--placeholder1" type="button" aria-label="placeholder"></button>
-      <button class="menu-option menu-option--placeholder2" type="button" aria-label="placeholder"></button>
-      <button class="menu-option menu-option--placeholder3" type="button" aria-label="placeholder"></button>
-      <button class="menu-option menu-option--placeholder4" type="button" aria-label="placeholder"></button>
+    <main>
+      <section class="menu" aria-label="Main menu">
+        <button class="menu-option menu-option--gba" type="button" aria-label="GBA" data-screen="gba"></button>
+        <button class="menu-option menu-option--library" type="button" aria-label="Library" data-screen="library"></button>
+        <button class="menu-option menu-option--settings" type="button" aria-label="Settings" data-screen="settings"></button>
+        <button class="menu-option menu-option--placeholder1" type="button" aria-label="placeholder"></button>
+        <button class="menu-option menu-option--placeholder2" type="button" aria-label="placeholder"></button>
+        <button class="menu-option menu-option--placeholder3" type="button" aria-label="placeholder"></button>
+        <button class="menu-option menu-option--placeholder4" type="button" aria-label="placeholder"></button>
+      </section>
+      <section class="screen" id="gba-screen" aria-labelledby="gba-title" hidden>
+        <button class="screen-back" type="button" aria-label="Back to main menu">×</button>
+        <h1 id="gba-title">GBA</h1>
+      </section>
+      <section class="screen" id="library-screen" aria-labelledby="library-title" hidden>
+        <button class="screen-back" type="button" aria-label="Back to main menu">×</button>
+        <h1 id="library-title">Library</h1>
+      </section>
+      <section class="screen" id="settings-screen" aria-labelledby="settings-title" hidden>
+        <button class="screen-back" type="button" aria-label="Back to main menu">×</button>
+        <h1 id="settings-title">Settings</h1>
+      </section>
     </main>
   </body>
 </html>

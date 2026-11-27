@@ -11,6 +11,35 @@
   padding: 20px;
 }
 
+.menu[hidden],
+.screen[hidden] {
+  display: none;
+}
+
+.screen {
+  box-sizing: border-box;
+  position: relative;
+  width: 800px;
+  height: 480px;
+  padding: 20px;
+  background-color: #000;
+  color: #fff;
+}
+
+.screen-back {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background-color: #fff;
+  color: #000;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .menu-option {
   box-sizing: border-box;
   width: 100px;
