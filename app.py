@@ -2,8 +2,11 @@
 
 try:
     import pygame
+    import cairosvg
 except ImportError as error:
-    raise SystemExit("Pygame is required. Install it with: python -m pip install -r requirements.txt") from error
+    raise SystemExit("Pygame and CairoSVG are required. Install them with: python -m pip install -r requirements.txt") from error
+
+from io import BytesIO
 
 
 WIDTH = 800
@@ -26,41 +29,32 @@ def interpolate_color(start, end, amount):
     return tuple(round(first + (last - first) * amount) for first, last in zip(start, end))
 
 
-def flame_points(rect):
-    """Return a polygon approximation of the flame mark, scaled to a rectangle."""
-    shape = (
-        (8.4, 3.1), (8.5, 5.1), (10.8, 5.9), (10.8, 8.7),
-        (10.8, 10.9), (9.5, 12.9), (7.8, 12.9), (6.1, 12.9),
-        (4.8, 11.5), (4.8, 9.7), (4.8, 7.5), (6.3, 6.6),
-        (6.7, 5.1), (7.5, 6.1), (7.8, 6.9), (7.8, 7.8),
-        (8.7, 7.1), (9.1, 5.9),
-    )
-    return [
-        (round(rect.x + x / 16 * rect.width), round(rect.y + y / 16 * rect.height))
-        for x, y in shape
-    ]
+SVG_CACHE = {}
+
+
+def load_svg(filename, size, alpha=255):
+    cache_key = (filename, size, alpha)
+    if cache_key not in SVG_CACHE:
+        png_data = cairosvg.svg2png(
+            url=filename,
+            output_width=size[0],
+            output_height=size[1],
+        )
+        image = pygame.image.load(BytesIO(png_data), "PNG").convert_alpha()
+        image.set_alpha(alpha)
+        SVG_CACHE[cache_key] = image
+    return SVG_CACHE[cache_key]
 
 
 def draw_flame(surface, rect, alpha=255):
-    flame = pygame.Surface(rect.size, pygame.SRCALPHA)
-    local_rect = pygame.Rect(0, 0, *rect.size)
-    pygame.draw.polygon(flame, (*ORANGE, alpha), flame_points(local_rect))
+    flame = load_svg("flame-no-frame.svg", rect.size, alpha)
     surface.blit(flame, rect.topleft)
 
 
 def draw_brand_icon(surface):
     rect = pygame.Rect(WIDTH - 26, 10, 16, 16)
-    center_x, center_y = rect.center
-    border = (
-        (center_x, rect.top + 1),
-        (rect.right - 1, rect.top + 5),
-        (rect.right - 1, rect.bottom - 5),
-        (center_x, rect.bottom - 1),
-        (rect.left + 1, rect.bottom - 5),
-        (rect.left + 1, rect.top + 5),
-    )
-    pygame.draw.polygon(surface, WHITE, border, width=1)
-    draw_flame(surface, rect, alpha=255)
+    icon = load_svg("flame.svg", rect.size)
+    surface.blit(icon, rect.topleft)
 
 
 def draw_menu(surface, buttons, delta_ms):
