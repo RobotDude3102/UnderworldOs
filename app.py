@@ -65,7 +65,7 @@ def draw_brand_icon(surface):
 
 def draw_menu(surface, buttons, delta_ms):
     surface.fill(BLACK)
-    draw_flame(surface, pygame.Rect(230, 70, 340, 340), alpha=102)
+    draw_flame(surface, pygame.Rect((WIDTH - HEIGHT) // 2, 0, HEIGHT, HEIGHT), alpha=102)
 
     mouse_position = pygame.mouse.get_pos()
     for button in buttons:
