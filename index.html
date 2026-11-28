@@ -9,13 +9,13 @@
   </head>
   <body>
     <main>
-      <span class="top-right-icon" aria-hidden="true"></span>
+      <img class="top-right-icon" src="flame.svg" alt="" aria-hidden="true" />
       <section class="menu" aria-label="Main menu">
         <button class="menu-option menu-option--gba" type="button" aria-label="GBA" data-screen="gba"></button>
         <button class="menu-option menu-option--library" type="button" aria-label="Library" data-screen="library"></button>
         <button class="menu-option menu-option--settings" type="button" aria-label="Settings" data-screen="settings"></button>
-        <button class="menu-option menu-option--placeholder1" type="button" aria-label="placeholder"></button>
-        <button class="menu-option menu-option--placeholder2" type="button" aria-label="placeholder"></button>
+        <button class="menu-option menu-option--continue" type="button" aria-label="Continue" data-screen="continue"></button>
+        <button class="menu-option menu-option--store" type="button" aria-label="Veyra Store" data-screen="store"></button>
         <button class="menu-option menu-option--placeholder3" type="button" aria-label="placeholder"></button>
         <button class="menu-option menu-option--placeholder4" type="button" aria-label="placeholder"></button>
       </section>
@@ -30,6 +30,14 @@
       <section class="screen" id="settings-screen" aria-labelledby="settings-title" hidden>
         <button class="screen-back" type="button" aria-label="Back to main menu">×</button>
         <h1 id="settings-title">Settings</h1>
+      </section>
+      <section class="screen" id="continue-screen" aria-labelledby="continue-title" hidden>
+        <button class="screen-back" type="button" aria-label="Back to main menu">×</button>
+        <h1 id="continue-title">Continue</h1>
+      </section>
+      <section class="screen" id="store-screen" aria-labelledby="store-title" hidden>
+        <button class="screen-back" type="button" aria-label="Back to main menu">×</button>
+        <h1 id="store-title">Veyra Store</h1>
       </section>
     </main>
   </body>

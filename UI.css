@@ -20,13 +20,11 @@ main {
 .top-right-icon {
   position: absolute;
   top: 10px;
-  right: 20px;
+  right: 100px;
   z-index: 100;
   display: block;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background-color: #ff0000;
+  width: 16px;
+  height: 16px;
 }
 
 .menu[hidden],
@@ -42,6 +40,15 @@ main {
   padding: 20px;
   background-color: #000;
   color: #fff;
+}
+
+.screen h1 {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  text-align: center;
 }
 
 .screen-back {
@@ -93,12 +100,12 @@ main {
   font-size: 12px;
 }
 
-.menu-option--placeholder1::after {
-  content: "placeholder";
+.menu-option--continue::after {
+  content: "Continue";
   font-size: 12px;
 }
-.menu-option--placeholder2::after {
-  content: "placeholder";
+.menu-option--store::after {
+  content: "Veyra Store";
   font-size: 12px;
 }
 .menu-option--placeholder3::after {
