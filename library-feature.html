@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Game Library | UnderworldOS</title>
+    <link rel="stylesheet" href="library-feature.css" />
+    <script src="library-feature.js" defer></script>
+  </head>
+  <body>
+    <main class="library">
+      <header class="library-header">
+        <div>
+          <p class="eyebrow">UNDERWORLDOS</p>
+          <h1>Game Library</h1>
+          <p class="intro">Choose a games folder to find games and their artwork.</p>
+        </div>
+        <label class="folder-picker">
+          <span>Choose games folder</span>
+          <input id="folder-input" type="file" webkitdirectory multiple />
+        </label>
+      </header>
+
+      <p class="scan-status" id="scan-status" role="status" aria-live="polite">
+        Your files stay on this device. Nothing is uploaded.
+      </p>
+      <section class="game-grid" id="game-grid" aria-label="Detected games">
+        <div class="empty-state" id="empty-state">
+          <span class="empty-mark" aria-hidden="true">+</span>
+          <h2>Your library starts here</h2>
+          <p>Select a folder containing your games. Cover art and likely menu music will be picked up automatically.</p>
+        </div>
+      </section>
+      <p class="browser-note">HTML games can launch in your browser. Native games and ROMs can be detected, but need a desktop launcher or emulator to run.</p>
+    </main>
+  </body>
+</html>
