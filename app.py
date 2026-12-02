@@ -66,6 +66,8 @@ def discover_games():
             for path in GAMES_DIRECTORY.rglob("*")
             if path.is_file()
             and path.suffix.casefold() == ".exe"
+            and path.stem.casefold().startswith("game_")
+            and len(path.stem) > len("game_")
             and is_windows_executable(path)
         ),
         key=lambda path: str(path).casefold(),
@@ -79,7 +81,7 @@ def create_game_buttons():
         row = index // 5
         buttons.append(
             {
-                "label": game_path.stem,
+                "label": game_path.stem[len("game_"):],
                 "screen": "game",
                 "game_path": game_path,
                 "rect": pygame.Rect(20 + column * 115, 80 + row * 175, 100, 160),
