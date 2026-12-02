@@ -39,6 +39,24 @@ def interpolate_color(start, end, amount):
     return tuple(round(first + (last - first) * amount) for first, last in zip(start, end))
 
 
+def is_windows_executable(path):
+    try:
+        with path.open("rb") as executable:
+            header = executable.read(64)
+            if len(header) < 64 or header[:2] != b"MZ":
+                return False
+
+            pe_offset = int.from_bytes(header[0x3C:0x40], "little")
+            if pe_offset < 64:
+                return False
+
+            executable.seek(pe_offset)
+            return executable.read(4) == b"PE\0\0"
+    except OSError as error:
+        print(f"Could not inspect executable candidate {path}: {error}", file=sys.stderr)
+        return False
+
+
 def discover_games():
     if not GAMES_DIRECTORY.is_dir():
         return []
@@ -46,7 +64,9 @@ def discover_games():
         (
             path.resolve()
             for path in GAMES_DIRECTORY.rglob("*")
-            if path.is_file() and path.suffix.casefold() == ".exe"
+            if path.is_file()
+            and path.suffix.casefold() == ".exe"
+            and is_windows_executable(path)
         ),
         key=lambda path: str(path).casefold(),
     )
