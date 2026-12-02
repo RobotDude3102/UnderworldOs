@@ -2,9 +2,11 @@
 
 try:
     import pygame
-    import cairosvg
+    from PySide6.QtCore import QBuffer, QIODevice, QRectF, Qt
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
 except ImportError as error:
-    raise SystemExit("Pygame and CairoSVG are required. Install them with: python -m pip install -r requirements.txt") from error
+    raise SystemExit("Pygame and PySide6 are required. Install them with: python -m pip install -r requirements.txt") from error
 
 from io import BytesIO
 
@@ -35,11 +37,27 @@ SVG_CACHE = {}
 def load_svg(filename, size, alpha=255):
     cache_key = (filename, size, alpha)
     if cache_key not in SVG_CACHE:
-        png_data = cairosvg.svg2png(
-            url=filename,
-            output_width=size[0],
-            output_height=size[1],
-        )
+        renderer = QSvgRenderer(filename)
+        if not renderer.isValid():
+            raise ValueError(f"Unable to load SVG: {filename}")
+
+        image = QImage(size[0], size[1], QImage.Format.Format_ARGB32)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        try:
+            renderer.render(painter, QRectF(0, 0, size[0], size[1]))
+        finally:
+            painter.end()
+
+        buffer = QBuffer()
+        if not buffer.open(QIODevice.OpenModeFlag.WriteOnly):
+            raise RuntimeError("Unable to create an in-memory buffer for SVG rendering")
+        if not image.save(buffer, "PNG"):
+            buffer.close()
+            raise RuntimeError(f"Unable to encode rendered SVG as PNG: {filename}")
+        png_data = bytes(buffer.data())
+        buffer.close()
+
         image = pygame.image.load(BytesIO(png_data), "PNG").convert_alpha()
         image.set_alpha(alpha)
         SVG_CACHE[cache_key] = image
