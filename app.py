@@ -18,6 +18,9 @@ BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
 GRAY = (128, 128, 128)
 ORANGE = (235, 131, 52)
+FLAME_VIEWBOX_SIZE = 16
+FLAME_ART_TOP = 3.1
+FLAME_ART_BOTTOM = 12.9
 MENU_ITEMS = (
     ("GBA", "gba", 16),
     ("library", "library", 16),
@@ -64,7 +67,15 @@ def load_svg(filename, size, alpha=255):
     return SVG_CACHE[cache_key]
 
 
-def draw_flame(surface, rect, alpha=255):
+def draw_flame(surface, alpha=255):
+    scale = HEIGHT / (FLAME_ART_BOTTOM - FLAME_ART_TOP)
+    flame_size = round(FLAME_VIEWBOX_SIZE * scale)
+    rect = pygame.Rect(
+        (WIDTH - flame_size) // 2,
+        -round(FLAME_ART_TOP * scale),
+        flame_size,
+        flame_size,
+    )
     flame = load_svg("flame-no-frame.svg", rect.size, alpha)
     surface.blit(flame, rect.topleft)
 
@@ -77,7 +88,7 @@ def draw_brand_icon(surface):
 
 def draw_menu(surface, buttons, delta_ms):
     surface.fill(BLACK)
-    draw_flame(surface, pygame.Rect((WIDTH - HEIGHT) // 2, 0, HEIGHT, HEIGHT), alpha=102)
+    draw_flame(surface, alpha=102)
 
     mouse_position = pygame.mouse.get_pos()
     for button in buttons:
@@ -129,6 +140,7 @@ def run():
     back_font = pygame.font.SysFont("Arial", 24)
     active_screen = None
     back_rect = pygame.Rect(WIDTH - 52, 20, 32, 32)
+    fullscreen = False
     running = True
 
     while running:
@@ -136,8 +148,13 @@ def run():
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                active_screen = None
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    active_screen = None
+                elif event.key == pygame.K_F11:
+                    fullscreen = not fullscreen
+                    flags = pygame.FULLSCREEN | pygame.SCALED if fullscreen else 0
+                    surface = pygame.display.set_mode((WIDTH, HEIGHT), flags)
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if active_screen is None:
                     for button in buttons:
