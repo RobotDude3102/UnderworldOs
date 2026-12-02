@@ -9,6 +9,9 @@ except ImportError as error:
     raise SystemExit("Pygame and PySide6 are required. Install them with: python -m pip install -r requirements.txt") from error
 
 from io import BytesIO
+from pathlib import Path
+import subprocess
+import sys
 
 
 WIDTH = 800
@@ -21,6 +24,8 @@ ORANGE = (235, 131, 52)
 FLAME_VIEWBOX_SIZE = 16
 FLAME_ART_TOP = 3.1
 FLAME_ART_BOTTOM = 12.9
+GAMES_DIRECTORY = Path(__file__).resolve().parent / "games"
+GAME_LAUNCHER = Path(__file__).resolve().with_name("exe_launcher.py")
 MENU_ITEMS = (
     ("GBA", "gba", 16),
     ("library", "library", 16),
@@ -32,6 +37,61 @@ MENU_ITEMS = (
 
 def interpolate_color(start, end, amount):
     return tuple(round(first + (last - first) * amount) for first, last in zip(start, end))
+
+
+def discover_games():
+    if not GAMES_DIRECTORY.is_dir():
+        return []
+    return sorted(
+        (
+            path.resolve()
+            for path in GAMES_DIRECTORY.rglob("*")
+            if path.is_file() and path.suffix.casefold() == ".exe"
+        ),
+        key=lambda path: str(path).casefold(),
+    )
+
+
+def create_game_buttons():
+    buttons = []
+    for index, game_path in enumerate(discover_games()):
+        column = index % 5
+        row = index // 5
+        buttons.append(
+            {
+                "label": game_path.stem,
+                "screen": "game",
+                "game_path": game_path,
+                "rect": pygame.Rect(20 + column * 115, 80 + row * 175, 100, 160),
+                "font": pygame.font.SysFont("Arial", 12, bold=True),
+                "hover": 0.0,
+            }
+        )
+    return buttons
+
+
+def launch_game(game_path):
+    return subprocess.Popen(
+        [sys.executable, str(GAME_LAUNCHER), str(game_path)],
+        cwd=game_path.parent,
+    )
+
+
+def library_max_scroll(buttons):
+    if not buttons:
+        return 0
+    row_count = (len(buttons) + 4) // 5
+    content_bottom = 80 + (row_count - 1) * 175 + 160
+    return max(0, content_bottom - (HEIGHT - 12))
+
+
+def fit_button_label(label, font, max_width=84):
+    if font.size(label)[0] <= max_width:
+        return label
+    suffix = "..."
+    while label and font.size(label + suffix)[0] > max_width:
+        label = label[:-1]
+    return label.rstrip() + suffix
 
 
 SVG_CACHE = {}
@@ -86,18 +146,23 @@ def draw_brand_icon(surface):
     surface.blit(icon, rect.topleft)
 
 
+def draw_buttons(surface, buttons, delta_ms, y_offset=0):
+    mouse_position = pygame.mouse.get_pos()
+    for button in buttons:
+        rect = button["rect"].move(0, -y_offset)
+        button["hover"] = min(1.0, button["hover"] + delta_ms / 1000) if rect.collidepoint(mouse_position) else max(0.0, button["hover"] - delta_ms / 1000)
+        color = interpolate_color(WHITE, GRAY, button["hover"])
+        pygame.draw.rect(surface, color, rect)
+        pygame.draw.rect(surface, color, rect, width=2)
+        label_text = fit_button_label(button["label"], button["font"])
+        label = button["font"].render(label_text, True, BLACK)
+        surface.blit(label, label.get_rect(center=rect.center))
+
+
 def draw_menu(surface, buttons, delta_ms):
     surface.fill(BLACK)
     draw_flame(surface, alpha=102)
-
-    mouse_position = pygame.mouse.get_pos()
-    for button in buttons:
-        button["hover"] = min(1.0, button["hover"] + delta_ms / 1000) if button["rect"].collidepoint(mouse_position) else max(0.0, button["hover"] - delta_ms / 1000)
-        color = interpolate_color(WHITE, GRAY, button["hover"])
-        pygame.draw.rect(surface, color, button["rect"])
-        pygame.draw.rect(surface, color, button["rect"], width=2)
-        label = button["font"].render(button["label"], True, BLACK)
-        surface.blit(label, label.get_rect(center=button["rect"].center))
+    draw_buttons(surface, buttons, delta_ms)
 
     draw_brand_icon(surface)
 
@@ -112,6 +177,22 @@ def draw_screen(surface, title, title_font, back_font):
     cross_image = back_font.render("×", True, BLACK)
     surface.blit(cross_image, cross_image.get_rect(center=back_rect.center))
     draw_brand_icon(surface)
+    return back_rect
+
+
+def draw_library(surface, buttons, delta_ms, title_font, back_font, scroll):
+    back_rect = draw_screen(surface, "Library", title_font, back_font)
+    if not buttons:
+        message = pygame.font.SysFont("Arial", 16).render(
+            "No .exe games found in the games folder.", True, WHITE
+        )
+        surface.blit(message, message.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
+        return back_rect
+
+    previous_clip = surface.get_clip()
+    surface.set_clip(pygame.Rect(0, 70, WIDTH, HEIGHT - 70))
+    draw_buttons(surface, buttons, delta_ms, scroll)
+    surface.set_clip(previous_clip)
     return back_rect
 
 
@@ -141,9 +222,14 @@ def run():
     active_screen = None
     back_rect = pygame.Rect(WIDTH - 52, 20, 32, 32)
     fullscreen = False
+    library_buttons = []
+    library_scroll = 0
+    game_launcher_process = None
     running = True
 
     while running:
+        if game_launcher_process is not None:
+            pygame.time.wait(1000)
         delta_ms = clock.tick(FPS)
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -155,21 +241,63 @@ def run():
                     fullscreen = not fullscreen
                     flags = pygame.FULLSCREEN | pygame.SCALED if fullscreen else 0
                     surface = pygame.display.set_mode((WIDTH, HEIGHT), flags)
+            elif event.type == pygame.MOUSEWHEEL and active_screen == "library":
+                library_scroll = max(
+                    0,
+                    min(
+                        library_max_scroll(library_buttons),
+                        library_scroll - event.y * 40,
+                    ),
+                )
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if active_screen is None:
                     for button in buttons:
                         if button["rect"].collidepoint(event.pos):
                             active_screen = button["screen"]
+                            if active_screen == "library":
+                                library_buttons = create_game_buttons()
+                                library_scroll = 0
                             break
+                elif active_screen == "library":
+                    if back_rect.collidepoint(event.pos):
+                        active_screen = None
+                    elif pygame.Rect(0, 70, WIDTH, HEIGHT - 70).collidepoint(event.pos):
+                        for button in library_buttons:
+                            rect = button["rect"].move(0, -library_scroll)
+                            if rect.collidepoint(event.pos):
+                                try:
+                                    game_launcher_process = launch_game(button["game_path"])
+                                    pygame.display.iconify()
+                                except OSError as error:
+                                    print(
+                                        f"Could not launch {button['game_path']}: {error}",
+                                        file=sys.stderr,
+                                    )
+                                break
                 elif back_rect.collidepoint(event.pos):
                     active_screen = None
 
-        if active_screen is None:
-            draw_menu(surface, buttons, delta_ms)
-        else:
-            back_rect = draw_screen(surface, active_screen_title(active_screen), title_font, back_font)
+        if game_launcher_process is not None and game_launcher_process.poll() is not None:
+            game_launcher_process = None
+            flags = pygame.FULLSCREEN | pygame.SCALED if fullscreen else 0
+            surface = pygame.display.set_mode((WIDTH, HEIGHT), flags)
 
-        pygame.display.flip()
+        if game_launcher_process is None:
+            if active_screen is None:
+                draw_menu(surface, buttons, delta_ms)
+            elif active_screen == "library":
+                back_rect = draw_library(
+                    surface,
+                    library_buttons,
+                    delta_ms,
+                    title_font,
+                    back_font,
+                    library_scroll,
+                )
+            else:
+                back_rect = draw_screen(surface, active_screen_title(active_screen), title_font, back_font)
+
+            pygame.display.flip()
 
     pygame.quit()
 
