@@ -1,5 +1,85 @@
 """Standalone Pygame recreation of the UnderworldOS menu."""
 
+from pathlib import Path
+from queue import Empty, Queue
+import subprocess
+import sys
+import threading
+
+
+def ensure_requirements():
+    requirements_file = Path(__file__).resolve().with_name("requirements.txt")
+    command = [
+        sys.executable,
+        "-m",
+        "pip",
+        "install",
+        "--disable-pip-version-check",
+        "-r",
+        str(requirements_file),
+    ]
+
+    try:
+        import tkinter as tk
+        from tkinter import messagebox, ttk
+    except ImportError:
+        print("Checking and installing required packages...")
+        subprocess.run(command, check=True)
+        return
+
+    result_queue = Queue()
+    try:
+        window = tk.Tk()
+    except tk.TclError:
+        print("Checking and installing required packages...")
+        subprocess.run(command, check=True)
+        return
+
+    window.title("UnderworldOS")
+    window.geometry("380x130")
+    window.resizable(False, False)
+    window.protocol("WM_DELETE_WINDOW", lambda: None)
+
+    status = ttk.Label(window, text="Checking and installing required packages...")
+    status.pack(pady=(28, 12))
+    progress = ttk.Progressbar(window, mode="indeterminate", length=300)
+    progress.pack()
+    progress.start(10)
+    failure = []
+
+    def install():
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, check=False)
+            result_queue.put((result.returncode, result.stdout, result.stderr))
+        except OSError as error:
+            result_queue.put((None, "", str(error)))
+
+    def check_installation():
+        try:
+            return_code, stdout, stderr = result_queue.get_nowait()
+        except Empty:
+            window.after(100, check_installation)
+            return
+
+        progress.stop()
+        window.destroy()
+        if return_code != 0:
+            details = (stderr or stdout or "No details were provided by pip.")[-2500:]
+            messagebox.showerror(
+                "Dependency installation failed",
+                f"Could not install requirements.txt:\n\n{details}",
+            )
+            failure.append(details)
+
+    threading.Thread(target=install, daemon=True).start()
+    window.after(100, check_installation)
+    window.mainloop()
+    if failure:
+        raise SystemExit(1)
+
+
+ensure_requirements()
+
 try:
     import pygame
     from PySide6.QtCore import QBuffer, QIODevice, QRectF, Qt
@@ -9,9 +89,6 @@ except ImportError as error:
     raise SystemExit("Pygame and PySide6 are required. Install them with: python -m pip install -r requirements.txt") from error
 
 from io import BytesIO
-from pathlib import Path
-import subprocess
-import sys
 
 
 WIDTH = 800
