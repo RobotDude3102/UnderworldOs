@@ -378,8 +378,10 @@ def run():
 
         if game_launcher_process is not None and game_launcher_process.poll() is not None:
             game_launcher_process = None
-            flags = pygame.FULLSCREEN | pygame.SCALED if fullscreen else 0
-            surface = pygame.display.set_mode((WIDTH, HEIGHT), flags)
+            fullscreen = True
+            surface = pygame.display.set_mode(
+                (WIDTH, HEIGHT), pygame.FULLSCREEN | pygame.SCALED
+            )
 
         if game_launcher_process is None:
             if active_screen is None:
